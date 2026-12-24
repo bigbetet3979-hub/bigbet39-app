@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#070b14" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Ethiopic:wght@400;600;800&display=swap" />
+  <title>BIG BET — Player App (Live)</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --bg-grad: radial-gradient(circle at 15% 0%, rgba(124, 58, 237, 0.24), transparent 45%),
+                 radial-gradient(circle at 85% 10%, rgba(56, 189, 248, 0.18), transparent 45%), #070b14;
+      --card: #0f1626; --card-2: #151e33;
+      --topbar-grad: linear-gradient(135deg, #090d16 0%, #2e1065 55%, #0c4a6e 100%);
+      --text: #f8fafc; --muted: #94a3b8;
+      --gold: #fbbf24; --gold-2: #f59e0b;
+      --sky: #38bdf8; --sky-deep: #0284c7;
+      --purple: #8b5cf6; --purple-deep: #6d28d9;
+      --success: #22c55e; --danger: #f43f5e;
+      --border: rgba(56, 189, 248, 0.22); --gold-border: rgba(251, 191, 36, 0.45);
+    }
+    body.light-mode {
+      --bg: #f1f5f9; --bg-grad: #f1f5f9; --card: #ffffff; --card-2: #f8fafc;
+      --text: #0f172a; --muted: #475569; --border: rgba(109, 40, 217, 0.2);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Noto Sans Ethiopic", system-ui, sans-serif; }
+    body { background: var(--bg-grad); background-color: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
+    .topbar { position: sticky; top: 0; z-index: 40; background: var(--topbar-grad); padding: calc(10px + env(safe-area-inset-top, 0px)) 14px 10px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--gold-border); }
+    .brand-wrap { display: flex; align-items: center; gap: 8px; }
+    .brand-logo { width: 35px; height: 35px; border-radius: 10px; background: linear-gradient(135deg, var(--gold), var(--gold-2)); color: #090d16; font-weight: 900; display: flex; align-items: center; justify-content: center; }
+    .brand-title { font-weight: 900; font-size: 1.12rem; background: linear-gradient(90deg, #fff, var(--sky), var(--gold)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .top-actions { display: flex; align-items: center; gap: 7px; }
+    .icon-circle { width: 36px; height: 36px; border-radius: 50%; background: rgba(15,23,42,0.65); border: 1px solid rgba(56,189,248,0.35); color: var(--sky); display: flex; align-items: center; justify-content: center; font-weight: 800; cursor: pointer; }
+    .balance-pill { display: flex; align-items: center; background: rgba(7,11,20,0.8); border-radius: 999px; overflow: hidden; border: 1px solid var(--gold-border); }
+    .balance-pill span { padding: 6px 10px; font-size: 0.84rem; font-weight: 700; color: #fff; display: flex; gap: 5px; }
+    .balance-pill b { color: var(--gold); }
+    .balance-plus { background: linear-gradient(135deg, var(--gold), var(--gold-2)); color: #090d16; border: none; width: 34px; height: 34px; font-weight: 900; font-size: 1.18rem; cursor: pointer; }
+    .container { max-width: 560px; margin: 0 auto; padding: 12px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 15px; margin-bottom: 12px; }
+    .form-group { margin-bottom: 12px; }
+    label { display: block; font-size: 0.8rem; font-weight: 700; color: var(--sky); margin-bottom: 5px; }
+    input, select, textarea { width: 100%; padding: 11px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--card-2); color: var(--text); font-size: 16px; outline: none; }
+    input:focus, select:focus, textarea:focus { border-color: var(--gold); }
+    .pin-input { letter-spacing: 8px; text-align: center; font-weight: 800; font-size: 1.15rem; color: var(--gold); }
+    .btn { border: none; border-radius: 10px; padding: 11px 14px; font-weight: 800; font-size: 0.92rem; cursor: pointer; min-height: 44px; }
+    .btn-primary { background: linear-gradient(135deg, var(--purple), var(--sky-deep)); color: #fff; }
+    .btn-gold { background: linear-gradient(135deg, var(--gold), var(--gold-2)); color: #090d16; }
+    .btn-sky { background: linear-gradient(135deg, var(--sky), var(--sky-deep)); color: #090d16; }
+    .btn-light { background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
+    .link-btn { background: none; border: none; color: var(--sky); font-size: 0.84rem; font-weight: 600; text-decoration: underline; cursor: pointer; min-height: 36px; }
+    .games-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .game-tile { aspect-ratio: 1 / 1.15; border-radius: 14px; overflow: hidden; cursor: pointer; display: flex; flex-direction: column; justify-content: space-between; padding: 8px; color: #fff; border: 1px solid rgba(251,191,36,0.35); }
+    .tile-badge { align-self: flex-start; background: rgba(7,11,20,0.72); border: 1px solid rgba(56,189,248,0.4); color: var(--sky); font-size: 0.6rem; font-weight: 800; padding: 2px 6px; border-radius: 6px; }
+    .tile-art { font-size: 2.15rem; text-align: center; margin: auto 0; }
+    .tile-footer { background: rgba(7,11,20,0.88); margin: -8px; margin-top: 0; padding: 6px; text-align: center; border-top: 1px solid rgba(251,191,36,0.25); }
+    .tile-name { font-size: 0.72rem; font-weight: 900; color: var(--gold); text-transform: uppercase; }
+    .wallet-tabs-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin-bottom: 14px; }
+    .w-tab { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 10px 4px; text-align: center; font-size: 0.72rem; font-weight: 800; color: var(--muted); cursor: pointer; min-height: 54px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
+    .w-tab.active { background: linear-gradient(135deg, var(--purple-deep), var(--sky-deep)); color: #fff; border-color: var(--gold); }
+    .quick-chips { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 10px 0 14px; }
+    .chip-btn { background: var(--card); border: 1px solid rgba(56,189,248,0.3); border-radius: 999px; padding: 8px 2px; font-size: 0.74rem; font-weight: 800; color: var(--sky); cursor: pointer; }
+    .method-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    .method-card { background: var(--card); border: 1.5px solid var(--border); border-radius: 10px; padding: 12px 6px; text-align: center; font-size: 0.78rem; font-weight: 800; cursor: pointer; }
+    .method-card.selected { border-color: var(--gold); background: rgba(109,40,217,0.25); color: var(--gold); }
+    .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: #090d16; border-top: 1px solid var(--gold-border); display: grid; grid-template-columns: repeat(5, 1fr); padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px)); z-index: 45; }
+    .nav-item { background: none; border: none; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 0.7rem; font-weight: 700; color: var(--muted); cursor: pointer; }
+    .nav-item.active { color: var(--gold); }
+    .drawer-backdrop, .modal-backdrop { position: fixed; inset: 0; background: rgba(3,6,12,0.8); z-index: 60; display: none; }
+    .drawer-backdrop.open { display: flex; justify-content: flex-end; }
+    .modal-backdrop.open { display: flex; align-items: center; justify-content: center; padding: 14px; }
+    .drawer-panel { width: 84%; max-width: 340px; background: #090d16; border-left: 1px solid var(--gold-border); height: 100%; padding: 18px 16px; display: flex; flex-direction: column; justify-content: space-between; overflow-y: auto; }
+    .modal-box { background: var(--card); border: 1px solid var(--gold-border); border-radius: 16px; width: 100%; max-width: 420px; padding: 18px; }
+    .tx-item { background: var(--card-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; }
+    .badge { padding: 3px 8px; border-radius: 999px; font-size: 0.7rem; font-weight: 800; }
+    .pending { background: rgba(251,191,36,0.18); color: var(--gold); }
+    .approved { background: rgba(34,197,94,0.18); color: #4ade80; }
+    .rejected { background: rgba(244,63,94,0.18); color: #fb7185; }
+    .toast { position: fixed; top: calc(64px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); background: #0f172a; color: #fff; border: 1px solid var(--gold); padding: 10px 16px; border-radius: 999px; font-size: 0.84rem; font-weight: 700; z-index: 100; display: none; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-wrap"><div class="brand-logo">BB</div><div class="brand-title">BIG BET</div></div>
+    <div class="top-actions">
+      <div class="balance-pill hidden" id="headerWalletPill">
+        <span>💳 <b id="topBalanceText">0.00</b></span>
+        <button class="balance-plus" onclick="goToWallet('deposit')">+</button>
+      </div>
+      <button class="icon-circle hidden" id="profileBtn" onclick="openDrawer()">👤</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <section id="authSection" class="card" style="margin-top: 18px; border-color: var(--gold-border);">
+      <div id="loginView">
+        <h2 style="color: var(--gold); margin-bottom: 4px;">መግቢያ (Player Login)</h2>
+        <p style="color: var(--muted); font-size: 0.83rem; margin-bottom: 14px;">በስልክ ቁጥርዎ እና በ6-Digit PIN ይግቡ (Live Cloud)</p>
+        <form onsubmit="handleLogin(event)">
+          <div class="form-group"><label>ስልክ ቁጥር</label><input type="tel" id="loginPhone" placeholder="09XXXXXXXX" required /></div>
+          <div class="form-group"><label>6-Digit PIN</label><input type="password" id="loginPin" class="pin-input" maxlength="6" pattern="\d{6}" placeholder="••••••" required /></div>
+          <button type="submit" class="btn btn-gold" style="width:100%;" id="loginBtn">ግባ (LOGIN)</button>
+        </form>
+        <div style="margin-top: 12px; text-align: right;">
+          <button type="button" class="link-btn" onclick="switchAuthView('register')">አዲስ አካውንት ይፍጠሩ (Register)</button>
+        </div>
+      </div>
+      <div id="registerView" class="hidden">
+        <h2 style="color: var(--gold); margin-bottom: 12px;">አዲስ ተጫዋች ምዝገባ</h2>
+        <form onsubmit="handleRegister(event)">
+          <div class="form-group"><label>ሙሉ ስም (Full Name)</label><input type="text" id="regName" placeholder="ምሳሌ፡ አበበ ከበደ" required /></div>
+          <div class="form-group"><label>ስልክ ቁጥር</label><input type="tel" id="regPhone" placeholder="09XXXXXXXX" required /></div>
+          <div class="form-group"><label>አዲስ 6-Digit PIN</label><input type="password" id="regPin" class="pin-input" maxlength="6" pattern="\d{6}" placeholder="123456" required /></div>
+          <button type="submit" class="btn btn-primary" style="width:100%;" id="regBtn">ተመዝገብ (REGISTER)</button>
+        </form>
+        <div style="margin-top: 12px;"><button type="button" class="link-btn" onclick="switchAuthView('login')">← ወደ መግቢያ ተመለስ</button></div>
+      </div>
+    </section>
+
+    <main id="mainApp" class="hidden">
+      <section id="view-games">
+        <div style="display:flex; gap:8px; margin-bottom:12px;">
+          <input type="text" id="gameSearchInput" placeholder="Search games..." oninput="renderGames()" />
+          <select id="providerSelect" onchange="renderGames()" style="width:auto;">
+            <option value="ALL">ALL</option>
+            <option value="Casino / Slot">SLOTS</option>
+            <option value="Fruit & 777">FRUIT</option>
+            <option value="Number & Crash">CRASH</option>
+          </select>
+        </div>
+        <div class="games-grid-3" id="gamesGrid3"></div>
+      </section>
+
+      <section id="view-home" class="hidden">
+        <div class="card" style="background: linear-gradient(135deg, #090d16, #4c1d95, #0369a1); border-color: var(--gold-border);">
+          <h2 style="color: var(--gold);">እንኳን ወደ BIG BET በደህና መጡ!</h2>
+          <p style="font-size: 0.84rem; color: #e2e8f0; margin: 6px 0 12px;">ፈጣን Deposit በTelebirr, CBE Birr, CBE, Abyssinia, Awash እና E-birr።</p>
+          <div style="display:flex; gap:8px;">
+            <button class="btn btn-gold" onclick="goToWallet('deposit')">+ DEPOSIT</button>
+            <button class="btn btn-sky" onclick="switchNav('games')">🎮 PLAY</button>
+          </div>
+        </div>
+        <div class="games-grid-3" id="homeFeaturedGrid"></div>
+      </section>
+
+      <section id="view-wallet" class="hidden">
+        <div class="wallet-tabs-4">
+          <div class="w-tab active" id="wtab-deposit" onclick="switchWalletSub('deposit')"><span>↙️</span><span>DEPOSIT</span></div>
+          <div class="w-tab" id="wtab-withdraw" onclick="switchWalletSub('withdraw')"><span>↗️</span><span>WITHDRAW</span></div>
+          <div class="w-tab" id="wtab-support" onclick="switchWalletSub('support')"><span>💬</span><span>SUPPORT</span></div>
+          <div class="w-tab" id="wtab-history" onclick="switchWalletSub('history')"><span>🕒</span><span>HISTORY</span></div>
+        </div>
+
+        <div id="wsub-deposit">
+          <form onsubmit="submitDeposit(event)">
+            <label>DEPOSIT AMOUNT (ETB)</label>
+            <input type="number" id="depAmount" min="10" step="1" placeholder="Enter amount (min 10)" required />
+            <div class="quick-chips">
+              <button type="button" class="chip-btn" onclick="setDepAmount(50)">50</button>
+              <button type="button" class="chip-btn" onclick="setDepAmount(100)">100</button>
+              <button type="button" class="chip-btn" onclick="setDepAmount(250)">250</button>
+              <button type="button" class="chip-btn" onclick="setDepAmount(500)">500</button>
+              <button type="button" class="chip-btn" onclick="setDepAmount(1000)">1000</button>
+              <button type="button" class="chip-btn" onclick="setDepAmount(5000)">5000</button>
+            </div>
+            <label>SELECT PAYMENT METHOD</label>
+            <div class="method-grid">
+              <div class="method-card selected" onclick="selectPayMethod('Telebirr', this)">Telebirr</div>
+              <div class="method-card" onclick="selectPayMethod('CBE Birr', this)">CBE Birr</div>
+              <div class="method-card" onclick="selectPayMethod('CBE', this)">CBE</div>
+              <div class="method-card" onclick="selectPayMethod('Abyssinia Bank', this)">Abyssinia</div>
+              <div class="method-card" onclick="selectPayMethod('Awash Bank', this)">Awash</div>
+              <div class="method-card" onclick="selectPayMethod('E-birr', this)">E-birr</div>
+            </div>
+            <div class="card" style="border-left: 4px solid var(--gold);">
+              <small style="color: var(--sky); font-weight:700;">የመቀበያ አካውንት:</small>
+              <strong id="assignedAccountDisplay" style="color: var(--gold); display:block; margin-top:4px;">Loading...</strong>
+            </div>
+            <div class="card">
+              <div class="form-group"><label>Transaction ID / Ref</label><input type="text" id="depTxId" placeholder="ምሳሌ፡ TXN8492019" required /></div>
+              <div class="form-group" style="margin:0;"><label>Payment Screenshot</label><input type="file" id="depScreenshot" accept="image/*" required /></div>
+            </div>
+            <button type="submit" class="btn btn-gold" style="width:100%;" id="depSubmitBtn">DEPOSIT</button>
+          </form>
+        </div>
+
+        <div id="wsub-withdraw" class="hidden">
+          <div class="card">
+            <form onsubmit="submitWithdraw(event)">
+              <div class="form-group"><label>ባንክ / ዋሌት</label>
+                <select id="wdMethod"><option>Telebirr</option><option>CBE Birr</option><option>CBE</option><option>Abyssinia Bank</option><option>Awash Bank</option><option>E-birr</option></select>
+              </div>
+              <div class="form-group"><label>ስልክ ወይም አካውንት ቁጥር</label><input type="text" id="wdAccount" required /></div>
+              <div class="form-group"><label>መጠን (ETB)</label><input type="number" id="wdAmount" min="20" required /></div>
+              <button type="submit" class="btn btn-primary" style="width:100%;" id="wdSubmitBtn">WITHDRAW</button>
+            </form>
+          </div>
+        </div>
+
+        <div id="wsub-support" class="hidden">
+          <div class="card">
+            <form onsubmit="submitSupport(event)">
+              <div class="form-group"><label>የችግሩ ዓይነት</label>
+                <select id="supCategory"><option>Deposit / Transaction</option><option>Withdrawal</option><option>Game Issue</option><option>Other</option></select>
+              </div>
+              <div class="form-group"><label>መልዕክት</label><textarea id="supMessage" rows="3" required></textarea></div>
+              <button type="submit" class="btn btn-primary" style="width:100%;">SEND</button>
+            </form>
+          </div>
+          <div id="supportTicketsList"></div>
+        </div>
+
+        <div id="wsub-history" class="hidden"><div id="walletHistoryList"></div></div>
+      </section>
+
+      <section id="view-histories" class="hidden"><div class="card"><h3 style="color:var(--gold); margin-bottom:10px;">📜 የክፍያ ታሪክ</h3><div id="fullHistoryList"></div></div></section>
+      <section id="view-affiliate" class="hidden"><div class="card"><h3 style="color:var(--gold); margin-bottom:8px;">👥 Affiliate</h3><input type="text" id="refCodeDisplay" readonly /><button class="btn btn-gold" style="width:100%; margin-top:10px;" onclick="copyRefCode()">ኮዱን ኮፒ አድርግ</button></div></section>
+    </main>
+  </div>
+
+  <nav class="bottom-nav hidden" id="bottomNav">
+    <button class="nav-item" id="nav-home" onclick="switchNav('home')"><span>🏠</span><span>Home</span></button>
+    <button class="nav-item active" id="nav-games" onclick="switchNav('games')"><span>♠️</span><span>Games</span></button>
+    <button class="nav-item" id="nav-wallet" onclick="goToWallet('deposit')"><span>💳</span><span>Deposit</span></button>
+    <button class="nav-item" id="nav-histories" onclick="switchNav('histories')"><span>🧾</span><span>Histories</span></button>
+    <button class="nav-item" id="nav-affiliate" onclick="switchNav('affiliate')"><span>👥</span><span>Affiliate</span></button>
+  </nav>
+
+  <div class="drawer-backdrop" id="profileDrawer" onclick="if(event.target.id==='profileDrawer')closeDrawer()">
+    <div class="drawer-panel">
+      <div>
+        <div style="display:flex; justify-content:space-between; margin-bottom:16px;">
+          <button class="btn btn-light" onclick="document.body.classList.toggle('light-mode')">🎨 Theme</button>
+          <button class="btn btn-light" onclick="closeDrawer()">✕</button>
+        </div>
+        <small style="color:var(--sky); font-weight:800;">💳 TOTAL BALANCE</small>
+        <div style="font-size:1.6rem; color:var(--gold); font-weight:900;" id="drawerTotalBal">0.00 ETB</div>
+        <small style="color:var(--muted);" id="drawerPhoneLabel">-</small>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:16px;">
+          <button class="btn btn-gold" onclick="closeDrawer(); goToWallet('deposit');">DEPOSIT</button>
+          <button class="btn btn-primary" onclick="closeDrawer(); goToWallet('withdraw');">WITHDRAW</button>
+        </div>
+      </div>
+      <button class="btn btn-light" style="color:#fb7185; border-color:rgba(244,63,94,0.4);" onclick="closeDrawer(); logout();">↪️ SIGN OUT</button>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="playModal">
+    <div class="modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h3 id="playGameTitle" style="color:var(--gold);">Game</h3>
+        <button class="btn btn-light" onclick="document.getElementById('playModal').classList.remove('open')">✕</button>
+      </div>
+      <div class="form-group"><label>Stake (ETB)</label><input type="number" id="betAmount" min="5" value="10" /></div>
+      <button class="btn btn-gold" style="width:100%;" onclick="runQuickBet()">SPIN / PLAY</button>
+      <div id="gameResultBox" class="card" style="margin-top:12px; display:none; text-align:center;"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script type="module">
+    import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+    const sb = createClient("https://qbrifghdrbmdvxiaztyf.supabase.co", "sb_publishable_IEt5v3EVLkoHWN04VKEhFQ_O4TcNGtL");
+    const SESSION_KEY = "BB_PLAYER_SESSION_PHONE";
+    let currentUser = null;
+    let paymentAccounts = {};
+    let selectedPayMethod = "Telebirr";
+    let activeGame = null;
+
+    const GAMES = [
+      { id: "gates-olympus", name: "Thunder Gates", cat: "Casino / Slot", icon: "⚡👑", bg: "linear-gradient(145deg, #581c87, #0369a1)" },
+      { id: "hot-777", name: "Lucky Sevens", cat: "Fruit & 777", icon: "7️⃣🔥", bg: "linear-gradient(145deg, #4c1d95, #b45309)" },
+      { id: "fruit-party", name: "Berry Bash", cat: "Fruit & 777", icon: "🍓🍑", bg: "linear-gradient(145deg, #6d28d9, #0284c7)" },
+      { id: "shining-crown", name: "Royal Reels", cat: "Fruit & 777", icon: "👑🍒", bg: "linear-gradient(145deg, #92400e, #4c1d95)" },
+      { id: "sugar-rush", name: "Candy Cascade", cat: "Casino / Slot", icon: "🍬🍭", bg: "linear-gradient(145deg, #7e22ce, #0c4a6e)" },
+      { id: "fruit-million", name: "Diamond Fruits", cat: "Fruit & 777", icon: "🍉💎", bg: "linear-gradient(145deg, #0369a1, #6d28d9)" },
+      { id: "keno", name: "Keno", cat: "Number & Crash", icon: "🎱🔢", bg: "linear-gradient(145deg, #1e1b4b, #0284c7)" },
+      { id: "aviator", name: "Sky Rocket", cat: "Number & Crash", icon: "✈️📈", bg: "linear-gradient(145deg, #090d16, #d97706)" }
+    ];
+
+    const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+    async function sha256(t) {
+      const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t));
+      return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
+    }
+    window.showToast = msg => {
+      const el = document.getElementById("toast");
+      el.textContent = msg; el.style.display = "block";
+      clearTimeout(window._t); window._t = setTimeout(() => el.style.display = "none", 3000);
+    };
+    window.switchAuthView = v => {
+      document.getElementById("loginView").classList.toggle("hidden", v !== "login");
+      document.getElementById("registerView").classList.toggle("hidden", v !== "register");
+    };
+    window.switchNav = p => {
+      ["home","games","wallet","histories","affiliate"].forEach(x => {
+        document.getElementById("view-"+x).classList.toggle("hidden", x !== p);
+        document.getElementById("nav-"+x)?.classList.toggle("active", x === p);
+      });
+      if (p === "histories") loadHistories();
+    };
+    window.goToWallet = s => { switchNav("wallet"); switchWalletSub(s); };
+    window.switchWalletSub = s => {
+      ["deposit","withdraw","support","history"].forEach(x => {
+        document.getElementById("wsub-"+x).classList.toggle("hidden", x !== s);
+        document.getElementById("wtab-"+x).classList.toggle("active", x === s);
+      });
+      if (s === "deposit") updateAccountText();
+      if (s === "history") loadHistories();
+      if (s === "support") loadTickets();
+    };
+    window.setDepAmount = v => document.getElementById("depAmount").value = v;
+    window.selectPayMethod = (m, el) => {
+      selectedPayMethod = m;
+      document.querySelectorAll(".method-card").forEach(c => c.classList.remove("selected"));
+      if (el) el.classList.add("selected");
+      updateAccountText();
+    };
+    function updateAccountText() {
+      document.getElementById("assignedAccountDisplay").textContent = paymentAccounts[selectedPayMethod] || selectedPayMethod;
+    }
+    window.openDrawer = () => document.getElementById("profileDrawer").classList.add("open");
+    window.closeDrawer = () => document.getElementById("profileDrawer").classList.remove("open");
+    window.copyRefCode = () => { navigator.clipboard?.writeText(document.getElementById("refCodeDisplay").value); showToast("ኮፒ ተደርጓል!"); };
+
+    window.renderGames = () => {
+      const cat = document.getElementById("providerSelect").value;
+      const q = document.getElementById("gameSearchInput").value.trim().toLowerCase();
+      const list = GAMES.filter(g => (cat === "ALL" || g.cat === cat) && (!q || g.name.toLowerCase().includes(q)));
+      const html = list.map(g => `<div class="game-tile" style="background:${g.bg}" onclick="openGame('${g.id}')"><span class="tile-badge">${g.cat.split(" ")[0]}</span><div class="tile-art">${g.icon}</div><div class="tile-footer"><div class="tile-name">${g.name}</div></div></div>`).join("");
+      document.getElementById("gamesGrid3").innerHTML = html;
+      document.getElementById("homeFeaturedGrid").innerHTML = GAMES.slice(0,6).map(g => `<div class="game-tile" style="background:${g.bg}" onclick="openGame('${g.id}')"><span class="tile-badge">HOT</span><div class="tile-art">${g.icon}</div><div class="tile-footer"><div class="tile-name">${g.name}</div></div></div>`).join("");
+    };
+    window.openGame = id => {
+      activeGame = GAMES.find(g => g.id === id);
+      document.getElementById("playGameTitle").textContent = activeGame.name;
+      document.getElementById("gameResultBox").style.display = "none";
+      document.getElementById("playModal").classList.add("open");
+    };
+
+    async function loadAccounts() {
+      const { data } = await sb.from("payment_accounts").select("*");
+      if (data) data.forEach(r => paymentAccounts[r.method] = r.account_text);
+      updateAccountText();
+    }
+    async function refreshUser() {
+      if (!currentUser) return;
+      const { data } = await sb.from("players").select("*").eq("phone", currentUser.phone).single();
+      if (data) {
+        currentUser = data;
+        const b = Number(data.balance).toFixed(2);
+        document.getElementById("topBalanceText").textContent = b;
+        document.getElementById("drawerTotalBal").textContent = b + " ETB";
+        document.getElementById("drawerPhoneLabel").textContent = `${data.name} • ${data.phone}`;
+        document.getElementById("refCodeDisplay").value = `BIGBET-${data.phone}`;
+      }
+    }
+    async function loadHistories() {
+      if (!currentUser) return;
+      const { data } = await sb.from("transactions").select("*").eq("player_phone", currentUser.phone).order("created_at", { ascending: false });
+      const html = (data && data.length) ? data.map(t => {
+        const cls = t.status === "APPROVED" ? "approved" : (t.status === "REJECTED" ? "rejected" : "pending");
+        return `<div class="tx-item"><div><strong style="color:var(--gold)">${t.type} • ${t.amount} ETB</strong> <span style="color:var(--sky)">(${esc(t.method)})</span><br/><small style="color:var(--muted)">${new Date(t.created_at).toLocaleString()} ${t.tx_id ? "• "+esc(t.tx_id) : ""}</small></div><span class="badge ${cls}">${t.status}</span></div>`;
+      }).join("") : `<p style="color:var(--muted); font-size:0.85rem;">ምንም ታሪክ የለም።</p>`;
+      document.getElementById("walletHistoryList").innerHTML = html;
+      document.getElementById("fullHistoryList").innerHTML = html;
+    }
+    async function loadTickets() {
+      if (!currentUser) return;
+      const { data } = await sb.from("tickets").select("*").eq("player_phone", currentUser.phone).order("created_at", { ascending: false });
+      document.getElementById("supportTicketsList").innerHTML = (data || []).map(tk => `<div class="card"><div style="display:flex;justify-content:space-between;"><strong style="color:var(--gold)">${esc(tk.category)}</strong><span class="badge ${tk.status==='RESOLVED'?'approved':'pending'}">${tk.status}</span></div><p style="font-size:0.86rem; margin-top:4px;">${esc(tk.message)}</p>${tk.reply ? `<p style="color:var(--sky); font-size:0.84rem; margin-top:6px;"><b>Admin:</b> ${esc(tk.reply)}</p>` : ""}</div>`).join("");
+    }
+
+    window.handleLogin = async e => {
+      e.preventDefault();
+      const phone = document.getElementById("loginPhone").value.trim();
+      const pinHash = await sha256(document.getElementById("loginPin").value.trim());
+      const { data, error } = await sb.from("players").select("*").eq("phone", phone).single();
+      if (error || !data || data.pin_hash !== pinHash) { showToast("ስልክ ወይም PIN ትክክል አይደለም።"); return; }
+      currentUser = data; localStorage.setItem(SESSION_KEY, phone); enterApp();
+    };
+    window.handleRegister = async e => {
+      e.preventDefault();
+      const name = document.getElementById("regName").value.trim();
+      const phone = document.getElementById("regPhone").value.trim();
+      const pinHash = await sha256(document.getElementById("regPin").value.trim());
+      const { data, error } = await sb.from("players").insert({ phone, name, pin_hash: pinHash, balance: 0, won_total: 0 }).select().single();
+      if (error) { showToast("ስልኩ ቀድሞ ተመዝግቧል ወይም ስህተት አለ።"); return; }
+      currentUser = data; localStorage.setItem(SESSION_KEY, phone); enterApp(); showToast("እንኳን ደህና መጡ!");
+    };
+    window.logout = () => {
+      localStorage.removeItem(SESSION_KEY); currentUser = null;
+      location.reload();
+    };
+
+    window.submitDeposit = async e => {
+      e.preventDefault();
+      const btn = document.getElementById("depSubmitBtn"); btn.disabled = true; btn.textContent = "በመላክ ላይ...";
+      try {
+        const amount = Number(document.getElementById("depAmount").value);
+        const txId = document.getElementById("depTxId").value.trim();
+        const file = document.getElementById("depScreenshot").files[0];
+        let screenshotUrl = "";
+        if (file) {
+          const path = `${currentUser.phone}/${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g,"_")}`;
+          const { error: upErr } = await sb.storage.from("deposit-screenshots").upload(path, file);
+          if (upErr) throw upErr;
+          screenshotUrl = sb.storage.from("deposit-screenshots").getPublicUrl(path).data.publicUrl;
+        }
+        const { error } = await sb.from("transactions").insert({
+          id: "TX-" + Date.now(), player_phone: currentUser.phone, type: "DEPOSIT",
+          method: selectedPayMethod, amount, tx_id: txId, screenshot_url: screenshotUrl, status: "PENDING"
+        });
+        if (error) throw error;
+        e.target.reset(); switchWalletSub("history"); loadHistories();
+        showToast("Deposit ተልኳል — Admin እስኪያጸድቀው ይጠብቁ!");
+      } catch (err) { showToast("ስህተት: " + (err.message || err)); }
+      finally { btn.disabled = false; btn.textContent = "DEPOSIT"; }
+    };
+
+    window.submitWithdraw = async e => {
+      e.preventDefault();
+      const amount = Number(document.getElementById("wdAmount").value);
+      const method = document.getElementById("wdMethod").value;
+      const account = document.getElementById("wdAccount").value.trim();
+      if (amount > Number(currentUser.balance)) { showToast("ቀሪ ሂሳብዎ በቂ አይደለም።"); return; }
+      const newBal = Number((Number(currentUser.balance) - amount).toFixed(2));
+      const { error: uErr } = await sb.from("players").update({ balance: newBal }).eq("phone", currentUser.phone);
+      if (uErr) { showToast("ስህተት: " + uErr.message); return; }
+      await sb.from("transactions").insert({
+        id: "WD-" + Date.now(), player_phone: currentUser.phone, type: "WITHDRAW",
+        method, account_info: account, amount, status: "PENDING"
+      });
+      e.target.reset(); await refreshUser(); switchWalletSub("history"); loadHistories();
+      showToast("Withdraw ጥያቄ ተልኳል!");
+    };
+
+    window.submitSupport = async e => {
+      e.preventDefault();
+      await sb.from("tickets").insert({
+        id: "SUP-" + Date.now(), player_phone: currentUser.phone,
+        category: document.getElementById("supCategory").value,
+        message: document.getElementById("supMessage").value.trim(), status: "OPEN"
+      });
+      e.target.reset(); loadTickets(); showToast("መልዕክት ተልኳል!");
+    };
+
+    window.runQuickBet = async () => {
+      const stake = Number(document.getElementById("betAmount").value);
+      if (!Number.isFinite(stake) || stake < 5 || stake > Number(currentUser.balance)) { showToast("ትክክለኛ የውርርድ መጠን ያስገቡ።"); return; }
+      const win = Math.random() < 0.42;
+      const mult = win ? (1.5 + Math.random() * 2.5).toFixed(2) : 0;
+      const payout = win ? Number((stake * mult).toFixed(2)) : 0;
+      const newBal = Number((Number(currentUser.balance) - stake + payout).toFixed(2));
+      const newWon = win ? Number((Number(currentUser.won_total || 0) + payout).toFixed(2)) : Number(currentUser.won_total || 0);
+      await sb.from("players").update({ balance: newBal, won_total: newWon }).eq("phone", currentUser.phone);
+      await refreshUser();
+      const box = document.getElementById("gameResultBox"); box.style.display = "block";
+      box.innerHTML = win ? `<strong style="color:var(--success)">🎉 አሸንፈዋል! (${mult}x)</strong><br/><b>${payout} ETB</b>` : `<strong style="color:var(--danger)">❌ አልተሳካም</strong><br/><b>-${stake} ETB</b>`;
+    };
+
+    async function enterApp() {
+      document.getElementById("authSection").classList.add("hidden");
+      document.getElementById("mainApp").classList.remove("hidden");
+      document.getElementById("bottomNav").classList.remove("hidden");
+      document.getElementById("headerWalletPill").classList.remove("hidden");
+      document.getElementById("profileBtn").classList.remove("hidden");
+      renderGames(); await loadAccounts(); await refreshUser(); await loadHistories();
+      sb.channel("player-rt")
+        .on("postgres_changes", { event: "*", schema: "public", table: "players", filter: `phone=eq.${currentUser.phone}` }, refreshUser)
+        .on("postgres_changes", { event: "*", schema: "public", table: "transactions", filter: `player_phone=eq.${currentUser.phone}` }, loadHistories)
+        .on("postgres_changes", { event: "*", schema: "public", table: "tickets", filter: `player_phone=eq.${currentUser.phone}` }, loadTickets)
+        .on("postgres_changes", { event: "*", schema: "public", table: "payment_accounts" }, loadAccounts)
+        .subscribe();
+    }
+
+    (async () => {
+      const savedPhone = localStorage.getItem(SESSION_KEY);
+      if (savedPhone) {
+        const { data } = await sb.from("players").select("*").eq("phone", savedPhone).single();
+        if (data) { currentUser = data; enterApp(); }
+      }
+    })();
+  </script>
+</body>
+</html>

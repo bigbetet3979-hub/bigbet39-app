@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>BIG BET — Admin Panel (Live)</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Ethiopic:wght@400;600;800&display=swap" />
+  <style>
+    :root { --bg:#070b14; --card:#0f1626; --card-2:#151e33; --text:#f8fafc; --muted:#94a3b8; --gold:#fbbf24; --sky:#38bdf8; --purple:#8b5cf6; --success:#22c55e; --danger:#f43f5e; --border:rgba(56,189,248,0.22); }
+    * { box-sizing:border-box; margin:0; padding:0; font-family:"Noto Sans Ethiopic", system-ui, sans-serif; }
+    body { background:var(--bg); color:var(--text); min-height:100vh; padding-bottom:40px; }
+    .topbar { position:sticky; top:0; z-index:40; background:linear-gradient(135deg,#090d16,#2e1065,#0c4a6e); padding:12px 14px; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--gold); }
+    .container { max-width:720px; margin:0 auto; padding:12px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:14px; margin-bottom:12px; }
+    input, textarea { width:100%; padding:10px 12px; border-radius:10px; border:1px solid var(--border); background:var(--card-2); color:var(--text); font-size:16px; margin-bottom:10px; }
+    .btn { border:none; border-radius:10px; padding:10px 14px; font-weight:800; cursor:pointer; min-height:42px; }
+    .btn-gold { background:var(--gold); color:#090d16; }
+    .btn-ok { background:var(--success); color:#052e16; }
+    .btn-no { background:var(--danger); color:#fff; }
+    .btn-light { background:var(--card-2); color:var(--text); border:1px solid var(--border); }
+    .tabs { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:12px; }
+    .tab { background:var(--card); border:1px solid var(--border); color:var(--muted); padding:10px; border-radius:10px; font-weight:800; text-align:center; cursor:pointer; }
+    .tab.active { background:#2e1065; color:var(--gold); border-color:var(--gold); }
+    .toast { position:fixed; top:66px; left:50%; transform:translateX(-50%); background:#0f172a; border:1px solid var(--gold); padding:10px 16px; border-radius:999px; font-weight:700; display:none; z-index:99; }
+    .hidden { display:none !important; }
+    img.ss { max-width:100%; max-height:220px; border-radius:10px; margin-top:8px; border:1px solid var(--border); }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <strong style="color:var(--gold); font-size:1.05rem;">🛡️ BIG BET ADMIN</strong>
+    <button class="btn btn-light hidden" id="logoutBtn" onclick="logout()">ውጣ</button>
+  </header>
+  <div class="container">
+    <section id="loginSec" class="card" style="margin-top:20px;">
+      <h2 style="color:var(--gold); margin-bottom:10px;">Admin Login</h2>
+      <form onsubmit="handleAdminLogin(event)">
+        <input type="tel" id="admPhone" placeholder="Admin Phone (09...)" required />
+        <input type="password" id="admPin" maxlength="6" placeholder="6-Digit PIN" required />
+        <button type="submit" class="btn btn-gold" style="width:100%;">ግባ (LOGIN)</button>
+      </form>
+    </section>
+
+    <main id="adminApp" class="hidden">
+      <div class="card" style="display:flex; justify-content:space-between; align-items:center;">
+        <div><strong id="admName" style="color:var(--sky);">-</strong><br/><small id="admPerms" style="color:var(--muted);">-</small></div>
+        <button class="btn btn-light" onclick="refreshAll()">🔄 አድስ</button>
+      </div>
+      <div class="tabs">
+        <div class="tab active" id="t-dep" onclick="switchTab('dep')">Deposits</div>
+        <div class="tab" id="t-wd" onclick="switchTab('wd')">Withdraws</div>
+        <div class="tab" id="t-sup" onclick="switchTab('sup')">Support</div>
+      </div>
+      <div id="list-dep"></div>
+      <div id="list-wd" class="hidden"></div>
+      <div id="list-sup" class="hidden"></div>
+    </main>
+  </div>
+  <div class="toast" id="toast"></div>
+
+  <script type="module">
+    import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+    const sb = createClient("https://qbrifghdrbmdvxiaztyf.supabase.co", "sb_publishable_IEt5v3EVLkoHWN04VKEhFQ_O4TcNGtL");
+    const KEY = "BB_ADMIN_SESSION_PHONE";
+    let admin = null;
+    const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+    async function sha256(t) {
+      const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t));
+      return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
+    }
+    window.toast = m => { const el=document.getElementById("toast"); el.textContent=m; el.style.display="block"; clearTimeout(window._t); window._t=setTimeout(()=>el.style.display="none",3000); };
+    window.switchTab = t => {
+      ["dep","wd","sup"].forEach(x => {
+        document.getElementById("t-"+x).classList.toggle("active", x===t);
+        document.getElementById("list-"+x).classList.toggle("hidden", x!==t);
+      });
+    };
+    window.handleAdminLogin = async e => {
+      e.preventDefault();
+      const phone = document.getElementById("admPhone").value.trim();
+      const pinHash = await sha256(document.getElementById("admPin").value.trim());
+      const { data } = await sb.from("admins").select("*").eq("phone", phone).single();
+      if (!data || !data.active || data.pin_hash !== pinHash) { toast("ስልክ ወይም PIN ትክክል አይደለም / ታግዷል።"); return; }
+      admin = data; localStorage.setItem(KEY, phone); enter();
+    };
+    window.logout = () => { localStorage.removeItem(KEY); location.reload(); };
+
+    window.decide = async (id, dec) => {
+      const { error } = await sb.rpc("decide_transaction", { p_tx_id: id, p_decision: dec, p_admin_phone: admin.phone });
+      if (error) { toast("ስህተት: " + error.message); return; }
+      toast(dec === "APPROVED" ? "ጸድቋል!" : "ተቀባይነት አላገኘም!"); refreshAll();
+    };
+    window.replyTicket = async (id) => {
+      const txt = document.getElementById("rep-"+id).value.trim();
+      if (!txt) return;
+      await sb.from("tickets").update({ reply: txt, status: "RESOLVED", admin_phone: admin.phone }).eq("id", id);
+      toast("መልስ ተልኳል!"); refreshAll();
+    };
+
+    window.refreshAll = async () => {
+      if (!admin) return;
+      const { data: tx } = await sb.from("transactions").select("*").order("created_at", { ascending: false });
+      const deps = (tx || []).filter(x => x.type === "DEPOSIT");
+      const wds = (tx || []).filter(x => x.type === "WITHDRAW");
+      document.getElementById("list-dep").innerHTML = deps.length ? deps.map(t => `
+        <div class="card">
+          <div style="display:flex; justify-content:space-between;"><strong style="color:var(--gold)">${t.amount} ETB • ${esc(t.method)}</strong><span>${t.status}</span></div>
+          <small style="color:var(--muted)">Player: ${esc(t.player_phone)} • Ref: ${esc(t.tx_id)}</small>
+          ${t.screenshot_url ? `<br/><a href="${t.screenshot_url}" target="_blank" style="color:var(--sky); font-size:0.82rem;">📷 Screenshot ክፈት</a><br/><img class="ss" src="${t.screenshot_url}"/>` : ""}
+          ${t.status === "PENDING" && admin.can_deposit ? `<div style="display:flex; gap:8px; margin-top:10px;"><button class="btn btn-ok" style="flex:1" onclick="decide('${t.id}','APPROVED')">✅ APPROVE</button><button class="btn btn-no" style="flex:1" onclick="decide('${t.id}','REJECTED')">❌ REJECT</button></div>` : ""}
+        </div>`).join("") : `<div class="card">ምንም Deposit የለም።</div>`;
+
+      document.getElementById("list-wd").innerHTML = wds.length ? wds.map(t => `
+        <div class="card">
+          <div style="display:flex; justify-content:space-between;"><strong style="color:var(--sky)">${t.amount} ETB • ${esc(t.method)}</strong><span>${t.status}</span></div>
+          <small style="color:var(--muted)">Player: ${esc(t.player_phone)} • To: ${esc(t.account_info)}</small>
+          ${t.status === "PENDING" && admin.can_withdraw ? `<div style="display:flex; gap:8px; margin-top:10px;"><button class="btn btn-ok" style="flex:1" onclick="decide('${t.id}','APPROVED')">✅ PAY & APPROVE</button><button class="btn btn-no" style="flex:1" onclick="decide('${t.id}','REJECTED')">❌ REJECT (Refund)</button></div>` : ""}
+        </div>`).join("") : `<div class="card">ምንም Withdraw የለም።</div>`;
+
+      const { data: tks } = await sb.from("tickets").select("*").order("created_at", { ascending: false });
+      document.getElementById("list-sup").innerHTML = (tks && tks.length) ? tks.map(tk => `
+        <div class="card">
+          <div style="display:flex; justify-content:space-between;"><strong style="color:var(--gold)">${esc(tk.category)}</strong><span>${tk.status}</span></div>
+          <small style="color:var(--muted)">Player: ${esc(tk.player_phone)}</small>
+          <p style="margin:6px 0;">${esc(tk.message)}</p>
+          ${tk.status === "OPEN" && admin.can_support ? `<input id="rep-${tk.id}" placeholder="መልስ ይጻፉ..."/><button class="btn btn-gold" style="width:100%" onclick="replyTicket('${tk.id}')">መልስ ላክ</button>` : `<small style="color:var(--sky)">Reply: ${esc(tk.reply)}</small>`}
+        </div>`).join("") : `<div class="card">ምንም መልዕክት የለም።</div>`;
+    };
+
+    async function enter() {
+      document.getElementById("loginSec").classList.add("hidden");
+      document.getElementById("adminApp").classList.remove("hidden");
+      document.getElementById("logoutBtn").classList.remove("hidden");
+      document.getElementById("admName").textContent = `${admin.name} (${admin.phone})`;
+      document.getElementById("admPerms").textContent = `Dep:${admin.can_deposit?'✅':'❌'} Wd:${admin.can_withdraw?'✅':'❌'} Sup:${admin.can_support?'✅':'❌'}`;
+      await refreshAll();
+      sb.channel("admin-rt")
+        .on("postgres_changes", { event: "*", schema: "public", table: "transactions" }, refreshAll)
+        .on("postgres_changes", { event: "*", schema: "public", table: "tickets" }, refreshAll)
+        .subscribe();
+    }
+    (async () => {
+      const p = localStorage.getItem(KEY);
+      if (p) {
+        const { data } = await sb.from("admins").select("*").eq("phone", p).single();
+        if (data && data.active) { admin = data; enter(); }
+      }
+    })();
+  </script>
+</body>
+</html>

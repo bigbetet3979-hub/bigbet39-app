@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>BIG BET — Owner Master Panel (Live)</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Ethiopic:wght@400;600;800&display=swap" />
+  <style>
+    :root { --bg:#070b14; --card:#0f1626; --card-2:#151e33; --text:#f8fafc; --muted:#94a3b8; --gold:#fbbf24; --sky:#38bdf8; --success:#22c55e; --danger:#f43f5e; --border:rgba(56,189,248,0.22); }
+    * { box-sizing:border-box; margin:0; padding:0; font-family:"Noto Sans Ethiopic", system-ui, sans-serif; }
+    body { background:var(--bg); color:var(--text); min-height:100vh; padding-bottom:40px; }
+    .topbar { position:sticky; top:0; z-index:40; background:linear-gradient(135deg,#090d16,#2e1065,#0c4a6e); padding:12px 14px; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--gold); }
+    .container { max-width:740px; margin:0 auto; padding:12px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:14px; margin-bottom:12px; }
+    input { width:100%; padding:10px 12px; border-radius:10px; border:1px solid var(--border); background:var(--card-2); color:var(--text); font-size:16px; margin-bottom:10px; }
+    .btn { border:none; border-radius:10px; padding:10px 14px; font-weight:800; cursor:pointer; min-height:42px; }
+    .btn-gold { background:var(--gold); color:#090d16; }
+    .btn-no { background:var(--danger); color:#fff; }
+    .btn-ok { background:var(--success); color:#052e16; }
+    .btn-light { background:var(--card-2); color:var(--text); border:1px solid var(--border); }
+    .tabs { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:12px; }
+    .tab { background:var(--card); border:1px solid var(--border); color:var(--muted); padding:10px; border-radius:10px; font-weight:800; text-align:center; cursor:pointer; }
+    .tab.active { background:#2e1065; color:var(--gold); border-color:var(--gold); }
+    .toast { position:fixed; top:66px; left:50%; transform:translateX(-50%); background:#0f172a; border:1px solid var(--gold); padding:10px 16px; border-radius:999px; font-weight:700; display:none; z-index:99; }
+    .hidden { display:none !important; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <strong style="color:var(--gold); font-size:1.05rem;">👑 BIG BET OWNER</strong>
+    <button class="btn btn-light hidden" id="logoutBtn" onclick="logout()">ውጣ</button>
+  </header>
+  <div class="container">
+    <section id="loginSec" class="card" style="margin-top:20px;">
+      <h2 style="color:var(--gold); margin-bottom:8px;">Owner Master Login</h2>
+      <p style="color:var(--muted); font-size:0.84rem; margin-bottom:12px;">Default PIN: <b>999999</b></p>
+      <form onsubmit="handleOwnerLogin(event)">
+        <input type="password" id="ownPin" maxlength="6" placeholder="Owner 6-Digit PIN" required />
+        <button type="submit" class="btn btn-gold" style="width:100%;">ግባ</button>
+      </form>
+    </section>
+
+    <main id="ownerApp" class="hidden">
+      <div class="tabs">
+        <div class="tab active" id="t-adm" onclick="switchTab('adm')">Admins</div>
+        <div class="tab" id="t-acc" onclick="switchTab('acc')">Bank Accounts</div>
+        <div class="tab" id="t-ply" onclick="switchTab('ply')">Players</div>
+      </div>
+
+      <div id="sec-adm">
+        <div class="card">
+          <h3 style="color:var(--gold); margin-bottom:10px;">አዲስ Admin መዝግብ</h3>
+          <form onsubmit="addAdmin(event)">
+            <input type="text" id="newAdmName" placeholder="ሙሉ ስም" required />
+            <input type="tel" id="newAdmPhone" placeholder="ስልክ ቁጥር (09...)" required />
+            <input type="password" id="newAdmPin" maxlength="6" placeholder="6-Digit PIN" required />
+            <button type="submit" class="btn btn-gold" style="width:100%;">+ Admin ፍጠር</button>
+          </form>
+        </div>
+        <div id="adminList"></div>
+      </div>
+
+      <div id="sec-acc" class="hidden"><div id="accountsList"></div></div>
+      <div id="sec-ply" class="hidden"><div id="playersList"></div></div>
+    </main>
+  </div>
+  <div class="toast" id="toast"></div>
+
+  <script type="module">
+    import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+    const sb = createClient("https://qbrifghdrbmdvxiaztyf.supabase.co", "sb_publishable_IEt5v3EVLkoHWN04VKEhFQ_O4TcNGtL");
+    const OWNER_PIN = "999999";
+    const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+    async function sha256(t) {
+      const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t));
+      return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
+    }
+    window.toast = m => { const el=document.getElementById("toast"); el.textContent=m; el.style.display="block"; clearTimeout(window._t); window._t=setTimeout(()=>el.style.display="none",3000); };
+    window.switchTab = t => {
+      ["adm","acc","ply"].forEach(x => {
+        document.getElementById("t-"+x).classList.toggle("active", x===t);
+        document.getElementById("sec-"+x).classList.toggle("hidden", x!==t);
+      });
+    };
+    window.handleOwnerLogin = e => {
+      e.preventDefault();
+      if (document.getElementById("ownPin").value.trim() !== OWNER_PIN) { toast("PIN ትክክል አይደለም።"); return; }
+      localStorage.setItem("BB_OWNER_AUTH", "1"); enter();
+    };
+    window.logout = () => { localStorage.removeItem("BB_OWNER_AUTH"); location.reload(); };
+
+    window.addAdmin = async e => {
+      e.preventDefault();
+      const name = document.getElementById("newAdmName").value.trim();
+      const phone = document.getElementById("newAdmPhone").value.trim();
+      const pinHash = await sha256(document.getElementById("newAdmPin").value.trim());
+      const { error } = await sb.from("admins").insert({ phone, name, pin_hash: pinHash, active: true, can_deposit: true, can_withdraw: true, can_support: true });
+      if (error) { toast("ስህተት: " + error.message); return; }
+      e.target.reset(); toast("Admin ተመዝግቧል!"); refreshAll();
+    };
+    window.toggleAdmin = async (phone, active) => {
+      await sb.from("admins").update({ active: !active }).eq("phone", phone);
+      toast(!active ? "Admin ተከፍቷል" : "Admin ታግዷል"); refreshAll();
+    };
+    window.saveAcc = async method => {
+      const val = document.getElementById("acc-"+method).value.trim();
+      await sb.from("payment_accounts").update({ account_text: val, updated_at: new Date().toISOString() }).eq("method", method);
+      toast(method + " ተዘምኗል!");
+    };
+
+    window.refreshAll = async () => {
+      const { data: adms } = await sb.from("admins").select("*").order("created_at", { ascending: false });
+      document.getElementById("adminList").innerHTML = (adms || []).map(a => `
+        <div class="card" style="display:flex; justify-content:space-between; align-items:center;">
+          <div><strong style="color:var(--sky)">${esc(a.name)}</strong><br/><small style="color:var(--muted)">${esc(a.phone)} • ${a.active ? "✅ Active" : "⛔ Blocked"}</small></div>
+          <button class="btn ${a.active ? 'btn-no' : 'btn-ok'}" onclick="toggleAdmin('${a.phone}', ${a.active})">${a.active ? "Block" : "Unblock"}</button>
+        </div>`).join("") || `<div class="card">ምንም Admin የለም።</div>`;
+
+      const { data: accs } = await sb.from("payment_accounts").select("*").order("method");
+      document.getElementById("accountsList").innerHTML = (accs || []).map(ac => `
+        <div class="card"><strong style="color:var(--gold)">${esc(ac.method)}</strong>
+          <input id="acc-${ac.method}" value="${esc(ac.account_text)}" style="margin-top:6px;" />
+          <button class="btn btn-gold" style="width:100%" onclick="saveAcc('${ac.method}')">አስቀምጥ</button>
+        </div>`).join("");
+
+      const { data: plys } = await sb.from("players").select("*").order("created_at", { ascending: false });
+      document.getElementById("playersList").innerHTML = (plys || []).map(p => `
+        <div class="card" style="display:flex; justify-content:space-between;">
+          <div><strong>${esc(p.name)}</strong><br/><small style="color:var(--muted)">${esc(p.phone)}</small></div>
+          <strong style="color:var(--gold)">${Number(p.balance).toFixed(2)} ETB</strong>
+        </div>`).join("") || `<div class="card">ምንም ተጫዋች የለም።</div>`;
+    };
+
+    function enter() {
+      document.getElementById("loginSec").classList.add("hidden");
+      document.getElementById("ownerApp").classList.remove("hidden");
+      document.getElementById("logoutBtn").classList.remove("hidden");
+      refreshAll();
+    }
+    if (localStorage.getItem("BB_OWNER_AUTH") === "1") enter();
+  </script>
+</body>
+</html>
